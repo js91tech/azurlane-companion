@@ -18,30 +18,26 @@ export function HomePage({ inventory, ownedShipCount, ownedGearCount }: Props) {
 
   return (
     <div className="page home-page">
-      <section className="hero">
+      <section className="hero hero-bleed">
+        <div className="hero-media" aria-hidden>
+          <img src="/hero-ocean.jpg" alt="" />
+          <div className="hero-veil" />
+        </div>
         <div className="hero-copy">
-          <p className="eyebrow">Dockyard aide</p>
+          <p className="eyebrow">Command the azure</p>
           <h1 className="hero-brand">Azur Lane Companion</h1>
           <p className="hero-lede">
-            Track {catalogMeta.shipCount} ships and {catalogMeta.gearCount} gear pieces, build fleets from your dock,
-            and plan what to farm next.
+            Your dockyard aide for {catalogMeta.shipCount} ships and {catalogMeta.gearCount} gear pieces — fleets,
+            fits, and stage clears from what you actually own.
           </p>
           <div className="cta-row">
             <Link className="btn primary" to="/inventory">
-              Log inventory
+              Open dock
             </Link>
             <Link className="btn ghost" to="/fleets">
               Build fleet
             </Link>
-            <Link className="btn ghost" to="/progress">
-              Progression
-            </Link>
           </div>
-        </div>
-        <div className="hero-visual" aria-hidden>
-          <div className="horizon" />
-          <div className="wake" />
-          <div className="buoy" />
         </div>
       </section>
 

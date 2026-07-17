@@ -12,14 +12,27 @@ const links = [
 export function Layout() {
   return (
     <div className="app-shell">
+      <div className="ambient" aria-hidden>
+        <div className="ambient-glow ambient-glow-a" />
+        <div className="ambient-glow ambient-glow-b" />
+        <div className="ambient-grid" />
+      </div>
       <header className="topbar">
         <NavLink to="/" className="brand">
-          <span className="brand-mark" aria-hidden />
-          <span className="brand-text">Azur Lane Companion</span>
+          <img className="brand-mark" src="/pwa-192.png" alt="" width={36} height={36} />
+          <span className="brand-text">
+            <span className="brand-title">Azur Lane</span>
+            <span className="brand-sub">Companion</span>
+          </span>
         </NavLink>
         <nav className="nav" aria-label="Primary">
           {links.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={l.end}
+              className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+            >
               {l.label}
             </NavLink>
           ))}
@@ -29,7 +42,7 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="footer">
-        Fan-made helper · Inventory stays on your device · Not affiliated with Yostar / Manjuu
+        Fan-made dockyard aide · Not affiliated with Yostar / Manjuu
       </footer>
     </div>
   )
