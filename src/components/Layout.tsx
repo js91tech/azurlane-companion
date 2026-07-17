@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { ContentWallpaper } from './ContentWallpaper'
 import { ShipBackdrop } from './ShipBackdrop'
 
 const links = [
@@ -40,9 +41,12 @@ export function Layout() {
         </nav>
       </header>
       <ShipBackdrop />
-      <main className="main">
-        <Outlet />
-      </main>
+      <div className="content-stage">
+        <ContentWallpaper />
+        <main className="main">
+          <Outlet />
+        </main>
+      </div>
       <footer className="footer">
         Fan-made dockyard aide · Not affiliated with Yostar / Manjuu
       </footer>
