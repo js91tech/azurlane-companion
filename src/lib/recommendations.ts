@@ -18,8 +18,10 @@ function ownsShip(inv: InventoryState, ref: string): boolean {
   return Boolean(inv.ships[ship.id]?.owned)
 }
 
-function ownsGear(inv: InventoryState, id: string): boolean {
-  return Boolean(inv.gear[id]?.owned)
+function gearCount(inv: InventoryState, id: string): number {
+  const e = inv.gear[id]
+  if (!e?.owned) return 0
+  return Math.max(1, e.count || 1)
 }
 
 function gearFitsHull(hull: Hull, gearHulls: Hull[] | 'all'): boolean {
@@ -96,62 +98,91 @@ function labelShip(ref: string): string {
   return resolveShipRef(ref)?.name ?? ref
 }
 
+function shipPriority(ship: { rarity: string; name: string }): number {
+  const r: Record<string, number> = { UR: 10, Decisive: 10, Priority: 8, SSR: 7, SR: 4, R: 2, N: 1 }
+  let s = r[String(ship.rarity)] ?? 3
+  if (/new jersey|musashi|shinano|shimakaze|helena meta|perseus/i.test(ship.name)) s += 3
+  return s
+}
+
+/** Copy-aware gear fits: each owned gear copy can only be assigned once across ships. */
 export function recommendGearForInventory(inv: InventoryState): GearRecommendation[] {
   const ownedShips = ships.filter((s) => ownsShip(inv, s.id))
   const pool =
     ownedShips.length > 0
-      ? ownedShips.filter((s) => ['SSR', 'UR', 'Priority', 'Decisive'].includes(String(s.rarity))).slice(0, 40)
+      ? [...ownedShips].sort((a, b) => shipPriority(b) - shipPriority(a)).slice(0, 48)
       : ships.filter((s) => s.rarity === 'UR' || s.rarity === 'SSR').slice(0, 12)
 
   const working = pool.length > 0 ? pool : ownedShips.slice(0, 24)
+  const remaining = new Map<string, number>()
+  for (const g of gear) {
+    const c = gearCount(inv, g.id)
+    if (c > 0) remaining.set(g.id, c)
+  }
 
-  return working
-    .map((ship) => {
-      const prefs = preferredCategories(ship.hull)
-      const slots: GearRecommendation['slots'] = []
-      const missing: string[] = []
-      let score = 0
+  const results: GearRecommendation[] = []
 
-      for (const slot of SLOT_ORDER) {
-        const cats = prefs[slot]
-        if (!cats) continue
-        const candidates = gear
-          .filter((g) => g.slots.includes(slot) && cats.includes(g.category) && gearFitsHull(ship.hull, g.hulls))
-          .sort((a, b) => {
-            const ownA = ownsGear(inv, a.id) ? 1 : 0
-            const ownB = ownsGear(inv, b.id) ? 1 : 0
-            if (ownA !== ownB) return ownB - ownA
-            return b.priority - a.priority
-          })
+  for (const ship of working) {
+    const prefs = preferredCategories(ship.hull)
+    const slots: GearRecommendation['slots'] = []
+    const missing: string[] = []
+    let score = 0
 
-        const pick = candidates[0]
-        if (!pick) continue
-        const owned = ownsGear(inv, pick.id)
-        if (owned) score += pick.priority
-        else {
-          score += pick.priority * 0.35
-          missing.push(pick.name)
-        }
+    for (const slot of SLOT_ORDER) {
+      const cats = prefs[slot]
+      if (!cats) continue
+
+      const candidates = gear
+        .filter((g) => g.slots.includes(slot) && cats.includes(g.category) && gearFitsHull(ship.hull, g.hulls))
+        .sort((a, b) => {
+          const leftA = remaining.get(a.id) ?? 0
+          const leftB = remaining.get(b.id) ?? 0
+          const availA = leftA > 0 ? 1 : 0
+          const availB = leftB > 0 ? 1 : 0
+          if (availA !== availB) return availB - availA
+          return b.priority - a.priority
+        })
+
+      const ownedPick = candidates.find((g) => (remaining.get(g.id) ?? 0) > 0)
+      const ideal = candidates[0]
+      const pick = ownedPick ?? ideal
+      if (!pick) continue
+
+      const copiesLeft = remaining.get(pick.id) ?? 0
+      const owned = copiesLeft > 0
+      if (owned) {
+        remaining.set(pick.id, copiesLeft - 1)
+        score += pick.priority
         slots.push({
           slot,
           gearId: pick.id,
           gearName: pick.name,
-          owned,
-          reason: owned
-            ? `Best owned ${pick.category} for ${ship.hull}`
-            : `Target ${pick.category} — not in inventory yet`,
+          owned: true,
+          reason: `Assigned owned copy (${copiesLeft}→${copiesLeft - 1} left) · ${pick.category}`,
+        })
+      } else {
+        score += pick.priority * 0.3
+        missing.push(pick.name)
+        slots.push({
+          slot,
+          gearId: pick.id,
+          gearName: pick.name,
+          owned: false,
+          reason: `Need another ${pick.category} — no free copy in inventory`,
         })
       }
+    }
 
-      return {
-        shipId: ship.id,
-        shipName: ship.name,
-        slots,
-        score,
-        missing,
-      }
+    results.push({
+      shipId: ship.id,
+      shipName: ship.name,
+      slots,
+      score,
+      missing,
     })
-    .sort((a, b) => b.score - a.score)
+  }
+
+  return results.sort((a, b) => b.score - a.score)
 }
 
 export function suggestFleets(inv: InventoryState): FleetSuggestion[] {
@@ -232,6 +263,18 @@ export function searchGear(query: string) {
       g.name.toLowerCase().includes(q) ||
       g.category.toLowerCase().includes(q) ||
       g.sources.some((s) => s.detail.toLowerCase().includes(q)),
+  )
+}
+
+export function searchShips(query: string) {
+  const q = query.trim().toLowerCase()
+  if (!q) return ships
+  return ships.filter(
+    (s) =>
+      s.name.toLowerCase().includes(q) ||
+      s.hull.toLowerCase().includes(q) ||
+      s.faction.toLowerCase().includes(q) ||
+      (s.nameJp || '').toLowerCase().includes(q),
   )
 }
 

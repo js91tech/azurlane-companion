@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { catalogMeta } from '../data/catalog'
 import { recommendGearForInventory, searchGear } from '../lib/recommendations'
 import type { InventoryState } from '../types'
@@ -10,15 +11,19 @@ interface Props {
 export function GearPage({ inventory }: Props) {
   const [q, setQ] = useState('')
   const [view, setView] = useState<'guide' | 'recs'>('guide')
+  const [visible, setVisible] = useState(60)
 
   const list = useMemo(() => searchGear(q), [q])
-  const recs = useMemo(() => recommendGearForInventory(inventory).slice(0, 12), [inventory])
+  const shown = list.slice(0, visible)
+  const recs = useMemo(() => recommendGearForInventory(inventory).slice(0, 16), [inventory])
 
   return (
     <div className="page">
       <header className="page-header">
         <h1>Gear</h1>
-        <p>Find how to obtain pieces, then see inventory-aware fits for your ships.</p>
+        <p>
+          Obtain paths and copy-aware fits — each owned gear copy is only assigned once across ships.
+        </p>
       </header>
 
       <div className="toolbar">
@@ -34,7 +39,10 @@ export function GearPage({ inventory }: Props) {
           <input
             className="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setVisible(60)
+            }}
             placeholder="Search gear or source…"
             aria-label="Search gear"
           />
@@ -43,15 +51,18 @@ export function GearPage({ inventory }: Props) {
 
       {view === 'guide' ? (
         <div className="stack">
-          {list.map((g) => {
+          {shown.map((g) => {
             const owned = inventory.gear[g.id]?.owned
+            const count = inventory.gear[g.id]?.count
             return (
               <article key={g.id} className="panel">
                 <div className="panel-head">
-                  <h3>{g.name}</h3>
+                  <h3>
+                    <Link to={`/gear/${g.id}`}>{g.name}</Link>
+                  </h3>
                   <span className="pill">
                     {g.rarity} · {g.category}
-                    {owned ? ' · owned' : ''}
+                    {owned ? ` · ×${count ?? 1}` : ''}
                   </span>
                 </div>
                 <p>{g.notes}</p>
@@ -69,23 +80,33 @@ export function GearPage({ inventory }: Props) {
             )
           })}
           {list.length === 0 ? <p className="empty">No gear matched that search.</p> : null}
-          <p className="fine-print">
-            Catalog: {catalogMeta.gearCount} gear pieces (community data dump).
-          </p>
+          {list.length > visible ? (
+            <button type="button" className="btn ghost load-more" onClick={() => setVisible((n) => n + 60)}>
+              Show more ({list.length - visible} left)
+            </button>
+          ) : null}
+          <p className="fine-print">Catalog: {catalogMeta.gearCount} gear pieces.</p>
         </div>
       ) : (
         <div className="stack">
+          <p className="fine-print">
+            Ships ranked by importance. Owned copies are reserved so one radar is not recommended for every ship.
+          </p>
           {recs.map((r) => (
             <article key={r.shipId} className="panel">
               <div className="panel-head">
-                <h3>{r.shipName}</h3>
+                <h3>
+                  <Link to={`/ships/${r.shipId}`}>{r.shipName}</Link>
+                </h3>
                 <span className="pill">fit score {Math.round(r.score)}</span>
               </div>
               <ul className="fit-list">
                 {r.slots.map((slot) => (
                   <li key={`${r.shipId}-${slot.slot}`} className={slot.owned ? 'have' : 'need'}>
                     <span className="slot">{slot.slot}</span>
-                    <span className="gear-name">{slot.gearName}</span>
+                    <span className="gear-name">
+                      <Link to={`/gear/${slot.gearId}`}>{slot.gearName}</Link>
+                    </span>
                     <span className="reason">{slot.reason}</span>
                   </li>
                 ))}
@@ -93,7 +114,7 @@ export function GearPage({ inventory }: Props) {
               {r.missing.length > 0 ? (
                 <p className="missing">Still farming: {r.missing.join(', ')}</p>
               ) : (
-                <p className="missing ok">You own the suggested pieces for this fit.</p>
+                <p className="missing ok">Copies covered for this fit.</p>
               )}
             </article>
           ))}

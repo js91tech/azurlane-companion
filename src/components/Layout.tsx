@@ -6,6 +6,7 @@ const links = [
   { to: '/gear', label: 'Gear' },
   { to: '/fleets', label: 'Fleets' },
   { to: '/stages', label: 'Stages' },
+  { to: '/progress', label: 'Progress' },
 ]
 
 export function Layout() {

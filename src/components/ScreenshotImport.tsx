@@ -1,17 +1,24 @@
 import { useRef, useState } from 'react'
 import { scanDockScreenshots } from '../lib/ocrShips'
 
-interface Props {
-  onShipsFound: (ids: string[], names: string[]) => void
+interface Hit {
+  id: string
+  name: string
 }
 
-export function ScreenshotImport({ onShipsFound }: Props) {
+interface Props {
+  onShipsFound: (ids: string[], names: string[]) => void
+  alreadyOwned?: Set<string>
+}
+
+export function ScreenshotImport({ onShipsFound, alreadyOwned }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [preview, setPreview] = useState<string[]>([])
   const [error, setError] = useState('')
-  const [lastNames, setLastNames] = useState<string[]>([])
+  const [pending, setPending] = useState<Hit[] | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
 
   const run = async (files: FileList | File[]) => {
     const list = [...files].filter((f) => f.type.startsWith('image/'))
@@ -22,18 +29,19 @@ export function ScreenshotImport({ onShipsFound }: Props) {
 
     setBusy(true)
     setError('')
-    setLastNames([])
+    setPending(null)
     setPreview(list.map((f) => URL.createObjectURL(f)))
 
     try {
       const result = await scanDockScreenshots(list, setProgress)
-      if (result.ids.length === 0) {
+      if (result.hits.length === 0) {
         setError(
-          'No ship names detected. Tip: screenshot the dock list view with English names visible, crop tightly, and try again.',
+          'No ship names detected. Tip: English dock list, names readable, crop tightly, try again.',
         )
       } else {
-        setLastNames(result.names)
-        onShipsFound(result.ids, result.names)
+        const hits = result.hits.map((h) => ({ id: h.id, name: h.name }))
+        setPending(hits)
+        setSelected(new Set(hits.map((h) => h.id)))
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'OCR failed.')
@@ -43,12 +51,31 @@ export function ScreenshotImport({ onShipsFound }: Props) {
     }
   }
 
+  const toggle = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const confirm = () => {
+    if (!pending) return
+    const chosen = pending.filter((h) => selected.has(h.id))
+    onShipsFound(
+      chosen.map((h) => h.id),
+      chosen.map((h) => h.name),
+    )
+    setPending(null)
+    setSelected(new Set())
+  }
+
   return (
     <section className="panel paste-panel">
       <h2>Screenshot import</h2>
       <p className="section-lede">
-        Upload dockyard screenshots. Text is read on your device (Tesseract OCR) and matched to the ship catalog — nothing
-        is uploaded to a server.
+        Upload dockyard screenshots. OCR runs on your device — review matches before adding anything.
       </p>
 
       <div className="toolbar secondary">
@@ -76,11 +103,11 @@ export function ScreenshotImport({ onShipsFound }: Props) {
             onClick={() => {
               preview.forEach((u) => URL.revokeObjectURL(u))
               setPreview([])
-              setLastNames([])
+              setPending(null)
               setError('')
             }}
           >
-            Clear previews
+            Clear
           </button>
         ) : null}
       </div>
@@ -96,22 +123,51 @@ export function ScreenshotImport({ onShipsFound }: Props) {
         </div>
       ) : null}
 
-      {lastNames.length > 0 ? (
-        <div className="ocr-hits">
-          <p className="fine-print">Matched {lastNames.length} ships from screenshots:</p>
-          <ul className="chip-row">
-            {lastNames.map((n) => (
-              <li key={n} className="have">
-                {n}
-              </li>
-            ))}
+      {pending ? (
+        <div className="ocr-review">
+          <div className="panel-head">
+            <h3>Review matches ({selected.size}/{pending.length})</h3>
+            <div className="seg">
+              <button type="button" onClick={() => setSelected(new Set(pending.map((h) => h.id)))}>
+                All
+              </button>
+              <button type="button" onClick={() => setSelected(new Set())}>
+                None
+              </button>
+            </div>
+          </div>
+          <p className="fine-print">Uncheck false positives, then confirm.</p>
+          <ul className="check-list ocr-review-list">
+            {pending.map((h) => {
+              const owned = alreadyOwned?.has(h.id)
+              return (
+                <li key={h.id}>
+                  <label className={selected.has(h.id) ? 'owned' : ''}>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(h.id)}
+                      onChange={() => toggle(h.id)}
+                    />
+                    <span className="name">{h.name}</span>
+                    <span className="meta">{owned ? 'already owned' : 'new'}</span>
+                  </label>
+                </li>
+              )
+            })}
           </ul>
+          <div className="toolbar secondary">
+            <button type="button" className="btn primary" onClick={confirm} disabled={selected.size === 0}>
+              Confirm {selected.size} ships
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setPending(null)}>
+              Cancel
+            </button>
+          </div>
         </div>
       ) : null}
 
       <p className="fine-print">
-        Best results: English client, dock grid/list with names readable, one screen at a time. You can upload multiple
-        pages.
+        Best results: English client, dock list with readable names, one screen per shot.
       </p>
     </section>
   )

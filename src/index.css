@@ -735,10 +735,48 @@ code {
   font-size: 0.9rem;
 }
 
-.load-more {
-  margin: 1rem auto 0;
-  display: flex;
+.ocr-review {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
 }
+
+.ocr-review-list {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 0.5rem;
+}
+
+.sync-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+
+.chip-row a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.chip-row a:hover,
+.panel-head h3 a:hover,
+.name a:hover,
+.gear-name a:hover {
+  color: var(--sea-bright);
+  text-decoration: underline;
+}
+
+.name a,
+.gear-name a,
+.panel-head h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tip-high {
+  border-color: rgba(181, 74, 74, 0.35);
+}
+
 
 .checklist-panel h2 {
   margin: 0;

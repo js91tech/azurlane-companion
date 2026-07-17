@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ScreenshotImport } from '../components/ScreenshotImport'
+import { SyncPanel } from '../components/SyncPanel'
 import {
   allFactions,
   allGearCategories,
@@ -20,6 +22,7 @@ interface Props {
   setGearOwned: (ids: string[], owned: boolean) => void
   setGearCount: (id: string, count: number) => void
   reset: () => void
+  replaceInventory: (state: InventoryState) => void
   download: () => void
   upload: (file: File) => Promise<void>
   ownedShipCount: number
@@ -36,6 +39,7 @@ export function InventoryPage({
   setGearOwned,
   setGearCount,
   reset,
+  replaceInventory,
   download,
   upload,
   ownedShipCount,
@@ -54,6 +58,14 @@ export function InventoryPage({
   const [pasteReport, setPasteReport] = useState('')
   const [visibleCount, setVisibleCount] = useState(80)
   const [importOpen, setImportOpen] = useState(true)
+
+  const ownedShipIds = useMemo(() => {
+    return new Set(
+      Object.entries(inventory.ships)
+        .filter(([, e]) => e.owned)
+        .map(([id]) => id),
+    )
+  }, [inventory.ships])
 
   const effectiveOwnFilter: OwnFilter = checklist ? 'missing' : ownFilter
 
@@ -195,12 +207,20 @@ export function InventoryPage({
       {importOpen ? (
         <>
           <ScreenshotImport
-            onShipsFound={(ids, names) => {
+            alreadyOwned={ownedShipIds}
+            onShipsFound={(ids) => {
               setShipsOwned(ids, true)
               setMsg(`Screenshot import: marked ${ids.length} ships owned.`)
               setTab('ships')
               if (checklist) setOwnFilter('missing')
-              void names
+            }}
+          />
+
+          <SyncPanel
+            inventory={inventory}
+            onApply={(state) => {
+              replaceInventory(state)
+              setMsg('Inventory updated from sync code.')
             }}
           />
 
@@ -416,7 +436,9 @@ export function InventoryPage({
                     checked={Boolean(owned)}
                     onChange={() => toggleShip(s.id)}
                   />
-                  <span className="name">{s.name}</span>
+                  <span className="name">
+                    <Link to={`/ships/${s.id}`}>{s.name}</Link>
+                  </span>
                   <span className="meta">
                     {s.hull} · {s.rarity} · {s.faction}
                   </span>
@@ -434,7 +456,9 @@ export function InventoryPage({
               <li key={g.id}>
                 <label className={owned ? 'owned' : ''}>
                   <input type="checkbox" checked={Boolean(owned)} onChange={() => toggleGear(g.id)} />
-                  <span className="name">{g.name}</span>
+                  <span className="name">
+                    <Link to={`/gear/${g.id}`}>{g.name}</Link>
+                  </span>
                   <span className="meta">
                     {g.category} · {g.rarity}
                   </span>

@@ -84,6 +84,14 @@ export function useInventory() {
 
   const reset = useCallback(() => setInventory(emptyInventory()), [])
 
+  const replaceInventory = useCallback((state: InventoryState) => {
+    setInventory({
+      ships: state.ships ?? {},
+      gear: state.gear ?? {},
+      updatedAt: new Date().toISOString(),
+    })
+  }, [])
+
   const download = useCallback(() => {
     const blob = new Blob([exportInventory(inventory)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -110,6 +118,7 @@ export function useInventory() {
     setGearOwned,
     setGearCount,
     reset,
+    replaceInventory,
     download,
     upload,
     ownedShipCount,
