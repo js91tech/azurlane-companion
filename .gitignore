@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 scripts/raw-*.json
+.vercel
 
 # Editor directories and files
 .vscode/*
@@ -23,3 +24,5 @@ scripts/raw-*.json
 *.njsproj
 *.sln
 *.sw?
+
+.vercel

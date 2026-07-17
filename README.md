@@ -2,7 +2,14 @@
 
 Web / PWA helper for Azur Lane: full ship/gear catalog, inventory-aware fits, fleets, and stage clears.
 
-## Run
+## Live site
+
+- **App:** https://azurlane-companion.vercel.app  
+- **Source:** https://github.com/js91tech/azurlane-companion  
+
+On Android/Windows: open the site → Install app / Add to Home screen.
+
+## Run locally
 
 ```bash
 npm install
