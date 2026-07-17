@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { shipById } from '../data/catalog'
 import { recommendGearForInventory } from '../lib/recommendations'
+import { inferRoles, primaryRole } from '../lib/shipRoles'
 import type { InventoryState } from '../types'
 
 interface Props {
@@ -23,6 +24,9 @@ export function ShipDetailPage({ inventory, toggleShip }: Props) {
 
   const owned = Boolean(inventory.ships[ship.id]?.owned)
   const fit = recommendGearForInventory(inventory).find((r) => r.shipId === ship.id)
+  const roles = inferRoles(ship)
+  const role = primaryRole(ship)
+  const art = ship.portrait || ship.thumbnail
 
   return (
     <div className="page">
@@ -31,12 +35,24 @@ export function ShipDetailPage({ inventory, toggleShip }: Props) {
           ← Inventory
         </Link>
       </p>
-      <header className="page-header">
-        <h1>{ship.name}</h1>
-        <p>
-          {ship.hullLabel || ship.hull} · {ship.rarityLabel || ship.rarity} · {ship.faction}
-          {ship.className ? ` · ${ship.className}` : ''}
-        </p>
+
+      <header className="ship-detail-hero">
+        {art ? (
+          <div className="ship-detail-art">
+            <img src={art} alt="" />
+          </div>
+        ) : null}
+        <div className="ship-detail-copy">
+          <h1>{ship.name}</h1>
+          <p>
+            {ship.hullLabel || ship.hull} · {ship.rarityLabel || ship.rarity} · {ship.faction}
+            {ship.className ? ` · ${ship.className}` : ''}
+          </p>
+          <p className="fine-print">
+            Role: {role}
+            {roles.length > 1 ? ` · also ${roles.slice(1).map((r) => r.role).join(', ')}` : ''}
+          </p>
+        </div>
       </header>
 
       <section className="panel">
@@ -44,6 +60,9 @@ export function ShipDetailPage({ inventory, toggleShip }: Props) {
           <button type="button" className={owned ? 'btn ghost' : 'btn primary'} onClick={() => toggleShip(ship.id)}>
             {owned ? 'Mark not owned' : 'Mark owned'}
           </button>
+          <Link className="btn primary" to={`/fleets?goal=boss`}>
+            Use in fleet builder
+          </Link>
         </div>
         {ship.notes ? <p>{ship.notes}</p> : null}
         {ship.obtainedFrom && ship.obtainedFrom.length > 0 ? (

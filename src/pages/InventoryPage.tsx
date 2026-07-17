@@ -11,6 +11,7 @@ import {
   gear,
   ships,
 } from '../data/catalog'
+import { matchGearList } from '../lib/gearMatch'
 import { matchNameList } from '../lib/shipMatch'
 import type { InventoryState } from '../types'
 
@@ -56,6 +57,8 @@ export function InventoryPage({
   const [category, setCategory] = useState('all')
   const [paste, setPaste] = useState('')
   const [pasteReport, setPasteReport] = useState('')
+  const [gearPaste, setGearPaste] = useState('')
+  const [gearPasteReport, setGearPasteReport] = useState('')
   const [visibleCount, setVisibleCount] = useState(80)
   const [importOpen, setImportOpen] = useState(true)
 
@@ -140,6 +143,31 @@ export function InventoryPage({
     )
     setMsg(`Paste import: ${result.ids.length} owned.`)
     setTab('ships')
+  }
+
+  const applyGearPaste = () => {
+    const result = matchGearList(gearPaste)
+    setGearOwned(result.ids, true)
+    const parts = [
+      `Added ${result.ids.length} gear.`,
+      result.ambiguous.length ? `${result.ambiguous.length} ambiguous (skipped).` : '',
+      result.unmatched.length ? `${result.unmatched.length} unmatched.` : '',
+    ].filter(Boolean)
+    setGearPasteReport(
+      [
+        parts.join(' '),
+        result.unmatched.length
+          ? `Unmatched: ${result.unmatched.slice(0, 12).join(', ')}${result.unmatched.length > 12 ? '…' : ''}`
+          : '',
+        result.ambiguous.length
+          ? `Ambiguous: ${result.ambiguous.slice(0, 8).join(', ')}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    setMsg(`Gear paste: ${result.ids.length} owned.`)
+    setTab('gear')
   }
 
   const enableChecklist = () => {
@@ -253,6 +281,37 @@ export function InventoryPage({
               </button>
             </div>
             {pasteReport ? <pre className="paste-report">{pasteReport}</pre> : null}
+          </section>
+
+          <section className="panel paste-panel">
+            <h2>Paste gear names</h2>
+            <p className="section-lede">
+              Paste gear from a note or spreadsheet — one per line or comma-separated.
+            </p>
+            <textarea
+              className="paste-box"
+              value={gearPaste}
+              onChange={(e) => setGearPaste(e.target.value)}
+              placeholder={'Prototype Triple 406mm MK7\nTriple 155mm SK C/28\nSG Radar\nTwin 40mm Bofors'}
+              rows={4}
+              aria-label="Paste gear names"
+            />
+            <div className="toolbar secondary">
+              <button type="button" className="btn primary" onClick={applyGearPaste} disabled={!gearPaste.trim()}>
+                Mark pasted gear owned
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setGearPaste('')
+                  setGearPasteReport('')
+                }}
+              >
+                Clear paste
+              </button>
+            </div>
+            {gearPasteReport ? <pre className="paste-report">{gearPasteReport}</pre> : null}
           </section>
         </>
       ) : null}

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { loadPrefs, savePrefs, type AppPrefs } from '../lib/prefs'
 import { ContentWallpaper } from './ContentWallpaper'
 import { ShipBackdrop } from './ShipBackdrop'
 
@@ -11,7 +13,19 @@ const links = [
   { to: '/progress', label: 'Progress' },
 ]
 
+const WALLPAPER_CYCLE: AppPrefs['wallpaper'][] = ['soft', 'on', 'off']
+
 export function Layout() {
+  const [prefs, setPrefs] = useState<AppPrefs>(() => loadPrefs())
+
+  const cycleWallpaper = () => {
+    const i = WALLPAPER_CYCLE.indexOf(prefs.wallpaper)
+    const next = WALLPAPER_CYCLE[(i + 1) % WALLPAPER_CYCLE.length]
+    const updated = { ...prefs, wallpaper: next }
+    setPrefs(updated)
+    savePrefs(updated)
+  }
+
   return (
     <div className="app-shell">
       <div className="ambient" aria-hidden>
@@ -39,10 +53,18 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        <button
+          type="button"
+          className="btn ghost wallpaper-toggle"
+          onClick={cycleWallpaper}
+          title="Cycle wallpaper intensity"
+        >
+          BG: {prefs.wallpaper}
+        </button>
       </header>
       <ShipBackdrop />
       <div className="content-stage">
-        <ContentWallpaper />
+        <ContentWallpaper intensity={prefs.wallpaper} />
         <main className="main">
           <Outlet />
         </main>

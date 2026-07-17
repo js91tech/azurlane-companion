@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ships } from '../data/catalog'
 import { useInventoryContext } from '../context/InventoryContext'
+import { loadPrefs, type AppPrefs } from '../lib/prefs'
 import type { Ship } from '../types'
 
 const SWAP_MS = 16000
@@ -37,11 +38,16 @@ function windowShips(pool: Ship[], start: number, count: number): Ship[] {
   return out
 }
 
+interface Props {
+  intensity?: AppPrefs['wallpaper']
+}
+
 /**
  * Atmospheric collage wallpaper behind content —
  * ocean base + portrait tiles (no single stretched image).
  */
-export function ContentWallpaper() {
+export function ContentWallpaper({ intensity }: Props) {
+  const mode = intensity ?? loadPrefs().wallpaper
   const inv = useInventoryContext()
   const ownedIds = useMemo(() => {
     const set = new Set<string>()
@@ -57,7 +63,7 @@ export function ContentWallpaper() {
   const [fade, setFade] = useState(true)
 
   useEffect(() => {
-    if (pool.length <= TILES) return
+    if (mode === 'off' || pool.length <= TILES) return
     const id = window.setInterval(() => {
       setFade(false)
       window.setTimeout(() => {
@@ -66,13 +72,13 @@ export function ContentWallpaper() {
       }, 500)
     }, SWAP_MS)
     return () => window.clearInterval(id)
-  }, [pool.length])
+  }, [pool.length, mode])
 
   const tiles = useMemo(() => windowShips(pool, offset, TILES), [pool, offset])
-  if (tiles.length === 0) return null
+  if (mode === 'off' || tiles.length === 0) return null
 
   return (
-    <div className="content-wallpaper" aria-hidden>
+    <div className={`content-wallpaper wallpaper-${mode}`} aria-hidden>
       <div className="content-wallpaper-sea">
         <img src="/hero-ocean.jpg" alt="" />
       </div>

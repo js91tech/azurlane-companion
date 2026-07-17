@@ -1,6 +1,7 @@
 import { fleetTemplates } from '../data/fleets'
 import { gear, gearById, resolveShipRef, ships } from '../data/catalog'
 import { stages } from '../data/stages'
+import { scoreShipForGoal } from './shipRoles'
 import type {
   FleetSuggestion,
   GearRecommendation,
@@ -98,11 +99,9 @@ function labelShip(ref: string): string {
   return resolveShipRef(ref)?.name ?? ref
 }
 
-function shipPriority(ship: { rarity: string; name: string }): number {
-  const r: Record<string, number> = { UR: 10, Decisive: 10, Priority: 8, SSR: 7, SR: 4, R: 2, N: 1 }
-  let s = r[String(ship.rarity)] ?? 3
-  if (/new jersey|musashi|shinano|shimakaze|helena meta|perseus/i.test(ship.name)) s += 3
-  return s
+function shipPriority(ship: { rarity: string; name: string; hull: string; id: string }): number {
+  const found = ships.find((s) => s.id === ship.id) ?? (ship as (typeof ships)[0])
+  return scoreShipForGoal(found, 'boss')
 }
 
 /** Copy-aware gear fits: each owned gear copy can only be assigned once across ships. */

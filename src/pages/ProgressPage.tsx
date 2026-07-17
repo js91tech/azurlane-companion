@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buildProgressPlan, type ProgressChapter } from '../lib/progression'
+import { loadPrefs, savePrefs } from '../lib/prefs'
 import type { InventoryState } from '../types'
 
 interface Props {
@@ -15,8 +16,13 @@ const CHAPTERS: { id: ProgressChapter; label: string }[] = [
 ]
 
 export function ProgressPage({ inventory }: Props) {
-  const [chapter, setChapter] = useState<ProgressChapter>('mid')
+  const [chapter, setChapter] = useState<ProgressChapter>(() => loadPrefs().chapter)
   const plan = useMemo(() => buildProgressPlan(inventory, chapter), [inventory, chapter])
+
+  const selectChapter = (id: ProgressChapter) => {
+    setChapter(id)
+    savePrefs({ ...loadPrefs(), chapter: id })
+  }
 
   return (
     <div className="page">
@@ -25,20 +31,22 @@ export function ProgressPage({ inventory }: Props) {
         <p>What to farm next based on where you are in the game and what you own.</p>
       </header>
 
-      <div className="toolbar">
-        <div className="seg wrap">
+      <section className="panel">
+        <h2>Where are you?</h2>
+        <p className="section-lede">Pick your current chapter band — saved on this device.</p>
+        <div className="seg wrap" style={{ marginTop: '0.75rem' }}>
           {CHAPTERS.map((c) => (
             <button
               key={c.id}
               type="button"
               className={chapter === c.id ? 'active' : ''}
-              onClick={() => setChapter(c.id)}
+              onClick={() => selectChapter(c.id)}
             >
               {c.label}
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
       <section className="panel">
         <h2>{plan.title}</h2>
@@ -59,7 +67,9 @@ export function ProgressPage({ inventory }: Props) {
             <article key={t.id} className={`panel tip-${t.priority}`}>
               <div className="panel-head">
                 <h3>{t.title}</h3>
-                <span className={`pill status-${t.priority === 'high' ? 'need-more' : t.priority === 'medium' ? 'borderline' : 'likely'}`}>
+                <span
+                  className={`pill status-${t.priority === 'high' ? 'need-more' : t.priority === 'medium' ? 'borderline' : 'likely'}`}
+                >
                   {t.priority}
                 </span>
               </div>

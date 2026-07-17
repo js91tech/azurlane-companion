@@ -12,7 +12,8 @@ interface Props {
 }
 
 export function ScreenshotImport({ onShipsFound, alreadyOwned }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [preview, setPreview] = useState<string[]>([])
@@ -75,17 +76,32 @@ export function ScreenshotImport({ onShipsFound, alreadyOwned }: Props) {
     <section className="panel paste-panel">
       <h2>Screenshot import</h2>
       <p className="section-lede">
-        Upload dockyard screenshots. OCR runs on your device — review matches before adding anything.
+        Upload dockyard screenshots from your gallery (or optionally take a photo). OCR runs on your device — review
+        matches before adding.
       </p>
 
       <div className="toolbar secondary">
         <label className={`btn primary file-btn ${busy ? 'disabled' : ''}`}>
-          {busy ? 'Scanning…' : 'Upload screenshots'}
+          {busy ? 'Scanning…' : 'Choose from files'}
           <input
-            ref={inputRef}
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp"
+            multiple
+            hidden
+            disabled={busy}
+            onChange={(e) => {
+              if (e.target.files?.length) void run(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <label className={`btn ghost file-btn ${busy ? 'disabled' : ''}`}>
+          Take photo
+          <input
+            ref={cameraRef}
             type="file"
             accept="image/*"
-            multiple
             capture="environment"
             hidden
             disabled={busy}
@@ -167,7 +183,7 @@ export function ScreenshotImport({ onShipsFound, alreadyOwned }: Props) {
       ) : null}
 
       <p className="fine-print">
-        Best results: English client, dock list with readable names, one screen per shot.
+        Use <strong>Choose from files</strong> for gallery screenshots. Camera is optional.
       </p>
     </section>
   )

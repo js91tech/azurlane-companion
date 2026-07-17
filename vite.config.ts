@@ -3,6 +3,18 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/tesseract.js')) return 'ocr'
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react-router'))
+            return 'vendor'
+          if (id.includes('src/data/generated')) return 'catalog'
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -37,9 +49,25 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2,png,jpg}'],
         globIgnores: ['**/hero-ocean.*'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/raw\.githubusercontent\.com\/.*\/azurlane-images\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'azurlane-images',
+              expiration: {
+                maxEntries: 400,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
     }),
   ],
