@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { ShipBackdrop } from './ShipBackdrop'
 
 const links = [
   { to: '/', label: 'Home', end: true },
@@ -38,6 +39,7 @@ export function Layout() {
           ))}
         </nav>
       </header>
+      <ShipBackdrop />
       <main className="main">
         <Outlet />
       </main>

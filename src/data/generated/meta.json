@@ -1,7 +1,7 @@
 {
   "shipCount": 790,
   "gearCount": 928,
-  "builtAt": "2026-07-17T11:38:49.893Z",
+  "builtAt": "2026-07-17T17:17:53.649Z",
   "sources": {
     "ships": "Lycoris-AzurAPI + AzurAPI merge (unique EN names)",
     "gear": "Fernando2603/AzurLane equipment.json + AzurAPI obtainedFrom where matched"

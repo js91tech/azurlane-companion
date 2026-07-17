@@ -23,6 +23,8 @@ export interface Ship {
   notes: string
   obtainedFrom?: string[]
   retrofit?: boolean
+  thumbnail?: string
+  portrait?: string
 }
 
 export interface Gear {

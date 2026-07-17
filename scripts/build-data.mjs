@@ -158,6 +158,12 @@ function mapShip(s) {
   if (Array.isArray(s.obtainedFrom?.fromMaps) && s.obtainedFrom.fromMaps.length) {
     sources.push(`Maps: ${s.obtainedFrom.fromMaps.join(', ')}`)
   }
+  const skin = Array.isArray(s.skins) ? s.skins[0] : null
+  const portrait =
+    skin?.image ||
+    skin?.images?.default ||
+    skin?.chibi ||
+    ''
   return {
     wikiId: String(s.id),
     name,
@@ -174,6 +180,8 @@ function mapShip(s) {
     notes: sources.join(' · '),
     obtainedFrom: sources,
     retrofit: Boolean(s.retrofit),
+    thumbnail: s.thumbnail || '',
+    portrait: portrait || s.thumbnail || '',
   }
 }
 
@@ -186,7 +194,20 @@ const byName = new Map()
 for (const s of lycoArr) byName.set(s.name.toLowerCase(), s)
 for (const s of azurArr) {
   const key = s.name.toLowerCase()
-  if (!byName.has(key)) byName.set(key, s)
+  const prev = byName.get(key)
+  if (!prev) {
+    byName.set(key, s)
+    continue
+  }
+  // Prefer whichever source has art
+  byName.set(key, {
+    ...prev,
+    ...s,
+    thumbnail: prev.thumbnail || s.thumbnail,
+    portrait: prev.portrait || s.portrait,
+    obtainedFrom: prev.obtainedFrom?.length ? prev.obtainedFrom : s.obtainedFrom,
+    notes: prev.notes || s.notes,
+  })
 }
 
 const seenSlugs = new Map()
