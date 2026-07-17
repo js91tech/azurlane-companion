@@ -3,7 +3,8 @@ import { ships } from '../data/catalog'
 import { useInventoryContext } from '../context/InventoryContext'
 import type { Ship } from '../types'
 
-const SWAP_MS = 14000
+const SWAP_MS = 16000
+const TILES = 8
 
 function rarityRank(r: string): number {
   return ({ UR: 6, Decisive: 6, Priority: 5, SSR: 4, SR: 3, R: 2, N: 1 } as Record<string, number>)[r] ?? 0
@@ -22,12 +23,24 @@ function artPool(ownedIds: Set<string>): Ship[] {
   const merged: Ship[] = []
   for (const s of [...owned, ...featured, ...withArt]) {
     if (!merged.some((m) => m.id === s.id) && (s.portrait || s.thumbnail)) merged.push(s)
-    if (merged.length >= 24) break
+    if (merged.length >= 40) break
   }
   return merged
 }
 
-/** Soft cinematic wallpaper behind page content (not the header parade). */
+function windowShips(pool: Ship[], start: number, count: number): Ship[] {
+  if (pool.length === 0) return []
+  const out: Ship[] = []
+  for (let i = 0; i < Math.min(count, pool.length); i++) {
+    out.push(pool[(start + i) % pool.length])
+  }
+  return out
+}
+
+/**
+ * Atmospheric collage wallpaper behind content —
+ * ocean base + portrait tiles (no single stretched image).
+ */
 export function ContentWallpaper() {
   const inv = useInventoryContext()
   const ownedIds = useMemo(() => {
@@ -40,33 +53,43 @@ export function ContentWallpaper() {
   }, [inv])
 
   const pool = useMemo(() => artPool(ownedIds), [ownedIds])
-  const [index, setIndex] = useState(0)
+  const [offset, setOffset] = useState(0)
+  const [fade, setFade] = useState(true)
 
   useEffect(() => {
-    if (pool.length < 2) return
+    if (pool.length <= TILES) return
     const id = window.setInterval(() => {
-      setIndex((i) => (i + 1) % pool.length)
+      setFade(false)
+      window.setTimeout(() => {
+        setOffset((o) => (o + TILES) % pool.length)
+        setFade(true)
+      }, 500)
     }, SWAP_MS)
     return () => window.clearInterval(id)
   }, [pool.length])
 
-  if (pool.length === 0) return null
-
-  const current = pool[index % pool.length]
-  const next = pool[(index + 1) % pool.length]
-  const prev = pool[(index + pool.length - 1) % pool.length]
-  const src = (s: Ship) => s.portrait || s.thumbnail || ''
+  const tiles = useMemo(() => windowShips(pool, offset, TILES), [pool, offset])
+  if (tiles.length === 0) return null
 
   return (
     <div className="content-wallpaper" aria-hidden>
-      <div className="content-wallpaper-layer is-prev" key={`p-${prev.id}-${index}`}>
-        <img src={src(prev)} alt="" />
+      <div className="content-wallpaper-sea">
+        <img src="/hero-ocean.jpg" alt="" />
       </div>
-      <div className="content-wallpaper-layer is-active" key={`a-${current.id}-${index}`}>
-        <img src={src(current)} alt="" />
-      </div>
-      <div className="content-wallpaper-layer is-next" key={`n-${next.id}-${index}`}>
-        <img src={src(next)} alt="" />
+      <div className={`content-wallpaper-mosaic ${fade ? 'is-in' : 'is-out'}`}>
+        {tiles.map((ship, i) => {
+          const src = ship.portrait || ship.thumbnail
+          if (!src) return null
+          return (
+            <figure
+              key={`${ship.id}-${offset}-${i}`}
+              className={`content-wallpaper-tile tile-${i % 8}`}
+              style={{ animationDelay: `${i * 90}ms` }}
+            >
+              <img src={src} alt="" loading="lazy" decoding="async" />
+            </figure>
+          )
+        })}
       </div>
       <div className="content-wallpaper-mist" />
       <div className="content-wallpaper-grain" />
